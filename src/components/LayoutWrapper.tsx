@@ -13,6 +13,7 @@ import PushToast from "@/components/PushToast";
 import { useSwipeBack } from "@/hooks/useSwipeBack";
 import SwipeBackZone from "@/components/SwipeBackZone";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
+import { useAppResumeReload } from "@/hooks/useAppResumeReload";
 
 export default function LayoutWrapper({ children }: { children: React.ReactNode }) {
 
@@ -23,6 +24,7 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
 
     useSwipeBack();
     usePullToRefresh();
+    useAppResumeReload();
 
     useEffect(() => {
         initPush();
