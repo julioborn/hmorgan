@@ -103,7 +103,10 @@ export function AdminHome() {
         if (!res.ok) return;
         const data = await res.json();
         setPedidosActivos(
-          data?.filter((p: any) => ["pendiente", "preparando", "listo"].includes(p.estado)) ?? []
+          data?.filter((p: any) =>
+            ["pendiente", "preparando", "listo"].includes(p.estado) &&
+            !(p.metodoPago === "mercadopago" && p.mpEstadoPago !== "aprobado")
+          ) ?? []
         );
       } catch { }
     };
