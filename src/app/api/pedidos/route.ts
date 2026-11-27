@@ -32,6 +32,26 @@ async function programarBorradoMensajes(pedidoId: string) {
     await Mensaje.updateMany({ pedidoId, deleteAt: null }, { deleteAt });
 }
 
+// Si el cliente elige Mercado Pago y abandona el checkout sin pagar, el pedido
+// queda "pendiente" para siempre y nadie lo cancela a mano. Se auto-cancela
+// pasados 15 min sin confirmacion de pago (tiempo de sobra para completar el
+// pago real; evita pedidos fantasma y que el cliente reintente con otro medio
+// pensando que el primero nunca se registro).
+const MP_PENDIENTE_TIMEOUT_MS = 15 * 60 * 1000;
+
+async function cancelarMpPendientesVencidos() {
+    const limite = new Date(Date.now() - MP_PENDIENTE_TIMEOUT_MS);
+    await Pedido.updateMany(
+        {
+            metodoPago: "mercadopago",
+            mpEstadoPago: "pendiente",
+            estado: "pendiente",
+            createdAt: { $lt: limite },
+        },
+        { $set: { estado: "cancelado" } }
+    );
+}
+
 const NEXTAUTH_SECRET = process.env.NEXTAUTH_SECRET!;
 
 // ------------------------------------------
@@ -45,6 +65,7 @@ export async function GET(req: NextRequest) {
 
         const payload = jwt.verify(token, NEXTAUTH_SECRET) as any;
         await connectMongoDB();
+        await cancelarMpPendientesVencidos();
 
         let query: any =
             payload.role === "admin" || payload.role === "superadmin" || payload.role === "cajero"
