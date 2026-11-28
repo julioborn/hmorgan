@@ -1065,6 +1065,11 @@ export default function PedidosClientePage() {
                                             )}
                                         </div>
                                     )}
+                                    {agotado && (
+                                        <p className="px-4 pt-3 text-xs font-black text-red-600 uppercase tracking-wide text-center">
+                                            El bar no está haciendo este producto en este momento
+                                        </p>
+                                    )}
                                     <div className={`p-4 flex flex-col flex-1 justify-between ${agotado ? "opacity-50" : ""}`}>
                                         <div>
                                             <div className="flex items-center gap-2 mb-1">
