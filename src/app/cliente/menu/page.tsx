@@ -20,7 +20,6 @@ type MenuItem = {
     categoriasExtra?: string[];
     imagen?: string;
     activo: boolean;
-    activoCliente?: boolean;
 };
 
 const fetcher = (url: string) => fetch(url, { cache: "no-store" }).then((r) => r.json());
@@ -62,9 +61,9 @@ const categoryIcons: Record<string, React.ElementType> = {
 };
 
 export default function ClienteMenuPage() {
-    // Traemos todos los items (incluso los deshabilitados para pedidos) para que la
-    // categoria no desaparezca del todo cuando se quedan sin un producto puntual.
-    const { data: items } = useSWR<MenuItem[]>("/api/menu", fetcher);
+    // Menu publico = lo que el bar sirve (switch "Bar" / activo), independiente
+    // de si esta habilitado para pedidos por la app (switch "Pedidos").
+    const { data: items } = useSWR<MenuItem[]>("/api/menu?bar=true", fetcher);
     const categoryConfigMap = useCategoryConfigs();
     const [categoriaActiva, setCategoriaActiva] = useState<string | null>(null);
     const isPopNav = useRef(false);
@@ -224,37 +223,23 @@ export default function ClienteMenuPage() {
                     className="px-5 py-5 pb-16"
                 >
                     <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                        {productos.map((i) => {
-                            const agotado = i.activoCliente === false;
-                            return (
+                        {productos.map((i) => (
                             <div
                                 key={i._id}
-                                className={`group bg-white rounded-2xl overflow-hidden border border-gray-100 shadow-sm transition-all duration-300 ${agotado ? "" : "hover:shadow-md"}`}
+                                className="group bg-white rounded-2xl overflow-hidden border border-gray-100 shadow-sm hover:shadow-md transition-all duration-300"
                             >
                                 {i.imagen && (
                                     <div className="relative h-44 w-full overflow-hidden">
                                         <MenuImg
                                             src={i.imagen}
                                             alt={i.nombre}
-                                            className={`absolute inset-0 w-full h-full object-cover transition-transform duration-500 ${agotado ? "grayscale opacity-60" : "group-hover:scale-105"}`}
+                                            className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                                         />
                                         <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
-                                        {agotado && (
-                                            <span className="absolute top-2 left-2 bg-gray-900 text-white text-[10px] font-black uppercase tracking-widest px-2 py-1 rounded-full">
-                                                Agotado
-                                            </span>
-                                        )}
                                     </div>
                                 )}
-                                <div className={`p-4 ${agotado ? "opacity-50" : ""}`}>
-                                    <div className="flex items-center gap-2 mb-1">
-                                        <h3 className="font-bold text-base text-black leading-tight">{i.nombre}</h3>
-                                        {agotado && !i.imagen && (
-                                            <span className="shrink-0 bg-gray-900 text-white text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full">
-                                                Agotado
-                                            </span>
-                                        )}
-                                    </div>
+                                <div className="p-4">
+                                    <h3 className="font-bold text-base text-black leading-tight mb-1">{i.nombre}</h3>
                                     {i.descripcion && (
                                         <p className="text-xs text-gray-500 line-clamp-2 mb-3">{i.descripcion}</p>
                                     )}
@@ -263,8 +248,7 @@ export default function ClienteMenuPage() {
                                     </span>
                                 </div>
                             </div>
-                            );
-                        })}
+                        ))}
                     </div>
                 </motion.div>
             </AnimatePresence>
