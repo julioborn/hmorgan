@@ -24,6 +24,7 @@ type MenuItem = {
     categoriasExtra?: string[];
     imagen?: string;
     activo: boolean;
+    activoCliente?: boolean;
     opciones?: OpcionGrupo[];
 };
 
@@ -574,7 +575,9 @@ export default function PedidosClientePage() {
                 const habilitado = !!cfg.activo && !!cajaStatus.abierta;
                 setActivo(habilitado);
                 if (habilitado) {
-                    const data = await fetch("/api/menu?cliente=true").then(r => r.json());
+                    // Traemos todos los items (incluso los deshabilitados para pedidos) para
+                    // poder mostrarlos como "Agotado" en vez de hacerlos desaparecer sin aviso.
+                    const data = await fetch("/api/menu").then(r => r.json());
                     setMenu(data);
                 }
             } catch (error) {
@@ -1048,17 +1051,30 @@ export default function PedidosClientePage() {
                         {productos.map((item) => {
                             const count = getCartCount(item._id);
                             const tieneOpciones = (item.opciones || []).length > 0;
+                            const agotado = item.activoCliente === false;
                             return (
-                                <div key={item._id} className="group bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-all duration-300 flex flex-col overflow-hidden">
+                                <div key={item._id} className={`group bg-white rounded-2xl border border-gray-100 shadow-sm transition-all duration-300 flex flex-col overflow-hidden ${agotado ? "" : "hover:shadow-md"}`}>
                                     {item.imagen && (
                                         <div className="relative h-40 w-full overflow-hidden">
-                                            <img src={item.imagen} alt={item.nombre} className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                                            <img src={item.imagen} alt={item.nombre} className={`h-full w-full object-cover transition-transform duration-500 ${agotado ? "grayscale opacity-60" : "group-hover:scale-105"}`} />
                                             <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
+                                            {agotado && (
+                                                <span className="absolute top-2 left-2 bg-gray-900 text-white text-[10px] font-black uppercase tracking-widest px-2 py-1 rounded-full">
+                                                    Agotado
+                                                </span>
+                                            )}
                                         </div>
                                     )}
-                                    <div className="p-4 flex flex-col flex-1 justify-between">
+                                    <div className={`p-4 flex flex-col flex-1 justify-between ${agotado ? "opacity-50" : ""}`}>
                                         <div>
-                                            <p className="font-semibold text-base text-black leading-tight mb-1">{item.nombre}</p>
+                                            <div className="flex items-center gap-2 mb-1">
+                                                <p className="font-semibold text-base text-black leading-tight">{item.nombre}</p>
+                                                {agotado && !item.imagen && (
+                                                    <span className="shrink-0 bg-gray-900 text-white text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full">
+                                                        Agotado
+                                                    </span>
+                                                )}
+                                            </div>
                                             {item.descripcion && <p className="text-xs text-gray-500 mb-2 leading-snug">{item.descripcion}</p>}
                                             {tieneOpciones && (
                                                 <p className="text-[10px] text-amber-600 font-semibold mb-1">
@@ -1069,6 +1085,9 @@ export default function PedidosClientePage() {
                                                 ${formatPrice(item.precio)}
                                             </span>
                                         </div>
+                                        {agotado ? (
+                                            <p className="text-xs font-bold text-gray-400 mt-4 text-right">No disponible por ahora</p>
+                                        ) : (
                                         <div className="flex justify-end mt-4">
                                             {tieneOpciones ? (
                                                 <div className="flex items-center gap-2">
@@ -1092,6 +1111,7 @@ export default function PedidosClientePage() {
                                                 </div>
                                             )}
                                         </div>
+                                        )}
                                     </div>
                                 </div>
                             );
