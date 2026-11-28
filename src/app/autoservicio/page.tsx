@@ -18,7 +18,7 @@ type Sesion = {
     mesasNombres: string[];
     usuariosIds: { _id: string; nombre: string; apellido: string; username: string }[];
 };
-type MenuItem = { _id: string; nombre: string; descripcion?: string; precio: number; categoria: string; imagen?: string; activo: boolean };
+type MenuItem = { _id: string; nombre: string; descripcion?: string; precio: number; categoria: string; imagen?: string; activo: boolean; activoCliente?: boolean };
 
 const fmt = (n: number) => new Intl.NumberFormat("es-AR", { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(n);
 
@@ -211,7 +211,7 @@ export default function AutoservicioPage() {
             try {
                 const [sesRes, menuRes] = await Promise.all([
                     fetch("/api/autoservicio", { credentials: "include" }),
-                    fetch("/api/menu?cliente=true"),
+                    fetch("/api/menu"),
                 ]);
                 const sesData = await sesRes.json();
                 setSesion(sesData.sesion ?? null);
@@ -580,22 +580,44 @@ export default function AutoservicioPage() {
                 <motion.div key={categoriaSeleccionada} initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }} transition={{ duration: 0.22 }}
                     className="px-5 py-5 pb-32">
                     <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                        {productos.map(item => (
-                            <div key={item._id} className="group bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-all duration-300 flex flex-col overflow-hidden">
+                        {productos.map(item => {
+                            const agotado = item.activoCliente === false;
+                            return (
+                            <div key={item._id} className={`group bg-white rounded-2xl border border-gray-100 shadow-sm transition-all duration-300 flex flex-col overflow-hidden ${agotado ? "" : "hover:shadow-md"}`}>
                                 {item.imagen && (
                                     <div className="relative h-40 w-full overflow-hidden">
-                                        <img src={item.imagen} alt={item.nombre} className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                                        <img src={item.imagen} alt={item.nombre} className={`h-full w-full object-cover transition-transform duration-500 ${agotado ? "grayscale opacity-60" : "group-hover:scale-105"}`} />
                                         <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
+                                        {agotado && (
+                                            <span className="absolute top-2 left-2 bg-gray-900 text-white text-[10px] font-black uppercase tracking-widest px-2 py-1 rounded-full">
+                                                Agotado
+                                            </span>
+                                        )}
                                     </div>
                                 )}
-                                <div className="p-4 flex flex-col flex-1 justify-between">
+                                {agotado && (
+                                    <p className="px-4 pt-3 text-xs font-black text-red-600 uppercase tracking-wide text-center">
+                                        El bar no está haciendo este producto en este momento
+                                    </p>
+                                )}
+                                <div className={`p-4 flex flex-col flex-1 justify-between ${agotado ? "opacity-50" : ""}`}>
                                     <div>
-                                        <p className="font-semibold text-base text-black leading-tight mb-1">{item.nombre}</p>
+                                        <div className="flex items-center gap-2 mb-1">
+                                            <p className="font-semibold text-base text-black leading-tight">{item.nombre}</p>
+                                            {agotado && !item.imagen && (
+                                                <span className="shrink-0 bg-gray-900 text-white text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full">
+                                                    Agotado
+                                                </span>
+                                            )}
+                                        </div>
                                         {item.descripcion && <p className="text-xs text-gray-500 mb-2 leading-snug">{item.descripcion}</p>}
                                         <span className="inline-block bg-purple-50 text-purple-600 font-extrabold text-sm px-3 py-1 rounded-full">
                                             ${fmt(item.precio)}
                                         </span>
                                     </div>
+                                    {agotado ? (
+                                        <p className="text-xs font-bold text-gray-400 mt-4 text-right">No disponible por ahora</p>
+                                    ) : (
                                     <div className="flex justify-end mt-4">
                                         <div className="flex items-center border border-gray-200 rounded-xl overflow-hidden shadow-sm">
                                             <button onClick={() => setItems(p => ({ ...p, [item._id]: Math.max((p[item._id] || 0) - 1, 0) }))}
@@ -605,9 +627,11 @@ export default function AutoservicioPage() {
                                                 className="w-11 h-11 text-purple-500 text-xl font-bold flex items-center justify-center hover:bg-gray-100 transition">+</button>
                                         </div>
                                     </div>
+                                    )}
                                 </div>
                             </div>
-                        ))}
+                            );
+                        })}
                     </div>
                 </motion.div>
             </AnimatePresence>
