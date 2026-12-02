@@ -1,7 +1,9 @@
 import { Schema, model, models } from "mongoose";
 
 const CajaMovementSchema = new Schema({
-    sesionId:   { type: Schema.Types.ObjectId, ref: "CajaSession", required: true },
+    // Puede quedar en null si se aprobo un pago (ej. Mercado Pago) sin caja abierta;
+    // se le asigna la sesion al abrir la proxima caja (ver POST /api/superadmin/caja).
+    sesionId:   { type: Schema.Types.ObjectId, ref: "CajaSession", default: null },
     tipo:       { type: String, enum: ["ingreso", "egreso"], required: true },
     concepto:   { type: String, required: true },
     monto:      { type: Number, required: true },

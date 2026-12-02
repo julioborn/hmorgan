@@ -75,6 +75,13 @@ export async function POST(req: NextRequest) {
             notas: notas || undefined,
         });
 
+        // Adjuntar a esta sesión los ingresos aprobados (ej. Mercado Pago) que quedaron
+        // sin caja abierta cuando se confirmaron, para que no se pierdan del cierre.
+        await CajaMovement.updateMany(
+            { sesionId: null },
+            { $set: { sesionId: sesion._id } }
+        );
+
         return NextResponse.json(sesion, { status: 201 });
     } catch (e) {
         console.error("[POST /api/superadmin/caja]", e);

@@ -38,33 +38,34 @@ export async function POST(req: NextRequest) {
             { new: true }
         );
 
-        // Registrar en caja si el pago fue aprobado y hay sesión abierta
+        // Registrar en caja si el pago fue aprobado. Si no hay sesión abierta en
+        // este momento, el movimiento queda con sesionId null y se le asigna
+        // automáticamente a la próxima caja que se abra (ver POST /api/superadmin/caja),
+        // para que el ingreso nunca se pierda silenciosamente.
         if (mpEstadoPago === "aprobado" && pedido) {
-            const sesionAbierta = await CajaSession.findOne({ estado: "abierta" });
-            if (sesionAbierta) {
-                // Evitar doble registro si MP envía el webhook más de una vez
-                const yaExiste = await CajaMovement.findOne({
-                    sesionId:   sesionAbierta._id,
-                    pedidoId:   pedido._id,
+            // Evitar doble registro si MP reenvía el webhook más de una vez
+            // (chequeo global, no atado a una sesión puntual)
+            const yaExiste = await CajaMovement.findOne({
+                pedidoId:   pedido._id,
+                metodoPago: "mercadopago",
+            });
+            if (!yaExiste) {
+                const sesionAbierta = await CajaSession.findOne({ estado: "abierta" });
+                const numero = pedido.numeroDia ? ` #${pedido.numeroDia}` : "";
+                await CajaMovement.create({
+                    sesionId:   sesionAbierta?._id ?? null,
+                    tipo:       "ingreso",
+                    concepto:   `Pago Mercado Pago - Delivery${numero}`,
+                    monto,
                     metodoPago: "mercadopago",
+                    pedidoId:   pedido._id,
+                    userId:     pedido.userId,
+                    items:      pedido.items?.map((it: any) => ({
+                        nombre:   it.menuItemId?.nombre ?? "Ítem",
+                        cantidad: it.cantidad,
+                        precio:   it.menuItemId?.precio ?? 0,
+                    })) ?? [],
                 });
-                if (!yaExiste) {
-                    const numero = pedido.numeroDia ? ` #${pedido.numeroDia}` : "";
-                    await CajaMovement.create({
-                        sesionId:   sesionAbierta._id,
-                        tipo:       "ingreso",
-                        concepto:   `Pago Mercado Pago - Delivery${numero}`,
-                        monto,
-                        metodoPago: "mercadopago",
-                        pedidoId:   pedido._id,
-                        userId:     pedido.userId,
-                        items:      pedido.items?.map((it: any) => ({
-                            nombre:   it.menuItemId?.nombre ?? "Ítem",
-                            cantidad: it.cantidad,
-                            precio:   it.menuItemId?.precio ?? 0,
-                        })) ?? [],
-                    });
-                }
             }
         }
 
