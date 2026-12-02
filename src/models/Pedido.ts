@@ -43,6 +43,10 @@ const PedidoSchema = new Schema(
         mpPreferenceId: { type: String },
         mpPaymentId: { type: String },
         mpEstadoPago: { type: String, enum: ["pendiente", "aprobado", "rechazado", "en_proceso"] },
+        // true = se decidió no reclamar/registrar este ingreso en caja (ej. pago viejo
+        // sin conciliar que se escribió a pérdida). El webhook y el cron de reconciliación
+        // lo saltean para que no vuelva a aparecer como pendiente en el próximo cierre.
+        omitirConciliacionCaja: { type: Boolean, default: false },
         deliveryNumero: { type: Number },
         telefonoContacto: { type: String },
         clienteId:      { type: Schema.Types.ObjectId, ref: "User" },

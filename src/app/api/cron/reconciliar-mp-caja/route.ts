@@ -22,13 +22,16 @@ export async function GET(req: NextRequest) {
     const aprobados = await Pedido.find({
         metodoPago: "mercadopago",
         mpEstadoPago: "aprobado",
+        omitirConciliacionCaja: { $ne: true },
     }).lean();
 
     const sesionAbierta = await CajaSession.findOne({ estado: "abierta" });
 
     let creados = 0;
     for (const pedido of aprobados as any[]) {
-        const yaExiste = await CajaMovement.findOne({ pedidoId: pedido._id, metodoPago: "mercadopago" });
+        // Cualquier movimiento ligado a este pedido cuenta como "ya registrado",
+        // aunque haya quedado con otro metodoPago (ej. cargado manualmente).
+        const yaExiste = await CajaMovement.findOne({ pedidoId: pedido._id });
         if (yaExiste) continue;
 
         const numero = pedido.numeroDia ? ` #${pedido.numeroDia}` : "";

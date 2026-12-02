@@ -42,13 +42,12 @@ export async function POST(req: NextRequest) {
         // este momento, el movimiento queda con sesionId null y se le asigna
         // automáticamente a la próxima caja que se abra (ver POST /api/superadmin/caja),
         // para que el ingreso nunca se pierda silenciosamente.
-        if (mpEstadoPago === "aprobado" && pedido) {
-            // Evitar doble registro si MP reenvía el webhook más de una vez
-            // (chequeo global, no atado a una sesión puntual)
-            const yaExiste = await CajaMovement.findOne({
-                pedidoId:   pedido._id,
-                metodoPago: "mercadopago",
-            });
+        if (mpEstadoPago === "aprobado" && pedido && !pedido.omitirConciliacionCaja) {
+            // Evitar doble registro si MP reenvía el webhook más de una vez, o si el
+            // pedido ya fue registrado manualmente en caja por otra via (puede haber
+            // quedado con otro metodoPago, ej. "transferencia") — chequeo por cualquier
+            // movimiento ligado a este pedido, no solo los etiquetados "mercadopago".
+            const yaExiste = await CajaMovement.findOne({ pedidoId: pedido._id });
             if (!yaExiste) {
                 const sesionAbierta = await CajaSession.findOne({ estado: "abierta" });
                 const numero = pedido.numeroDia ? ` #${pedido.numeroDia}` : "";
