@@ -22,6 +22,8 @@ export function middleware(req: NextRequest) {
         pathname.startsWith("/register") ||
         pathname.startsWith("/staff") ||
         pathname.startsWith("/menu") ||   // 🔥 CLAVE
+        pathname.startsWith("/forgot-password") ||
+        pathname.startsWith("/reset-password") ||
         pathname === "/"                  // 🔥 CLAVE
     ) {
         return NextResponse.next();
