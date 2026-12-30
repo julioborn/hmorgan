@@ -544,67 +544,74 @@ export default function CocinaPage() {
 
     return (
         <div className="min-h-screen bg-white pb-10">
-            {/* Header */}
-            <div className="sticky top-0 z-10 bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between shadow-sm">
-                <div className="flex items-center gap-2">
-                    <ChefHat size={22} className="text-black" />
-                    <span className="text-lg font-black tracking-tight text-black">Cocina</span>
-                </div>
-                <div className="flex items-center gap-3">
-                    {tab === "comandas" && subTab === "pendientes" && (
-                        <span className="text-sm text-gray-400 font-medium">
-                            {pasesFiltrados.length} orden{pasesFiltrados.length !== 1 ? "es" : ""}
-                        </span>
-                    )}
-                    <button onClick={logout} className="p-2 rounded-xl hover:bg-gray-100 text-gray-400 hover:text-gray-700 transition">
-                        <LogOut size={18} />
-                    </button>
-                </div>
-            </div>
-
-            {/* Tabs principales */}
-            <div className="px-4 pt-3 pb-3 bg-white border-b border-gray-200">
-                <div className="flex gap-1 bg-gray-100 rounded-xl p-1">
-                    {(["comandas", "menu"] as const).map(t => (
-                        <button key={t} onClick={() => { setTab(t); setCatActiva(null); }}
-                            className={`flex-1 py-2.5 text-sm font-black rounded-lg transition ${tab === t ? "bg-white text-black shadow-sm" : "text-gray-400 hover:text-gray-600"}`}>
-                            {t === "comandas" ? "Órdenes" : "Menú"}
+            {/* Barra superior fija: header + tabs + sub-tabs + filtro, todo compacto */}
+            <div className="sticky top-0 z-20 bg-white shadow-sm">
+                {/* Header */}
+                <div className="bg-white border-b border-gray-100 px-4 py-2 flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                        <ChefHat size={20} className="text-black" />
+                        <span className="text-base font-black tracking-tight text-black">Cocina</span>
+                    </div>
+                    <div className="flex items-center gap-3">
+                        {tab === "comandas" && subTab === "pendientes" && (
+                            <span className="text-xs text-gray-400 font-medium">
+                                {pasesFiltrados.length} orden{pasesFiltrados.length !== 1 ? "es" : ""}
+                            </span>
+                        )}
+                        <button onClick={logout} className="p-1.5 rounded-xl hover:bg-gray-100 text-gray-400 hover:text-gray-700 transition">
+                            <LogOut size={17} />
                         </button>
-                    ))}
+                    </div>
                 </div>
+
+                {/* Tabs principales */}
+                <div className="px-4 py-1.5 bg-white border-b border-gray-100">
+                    <div className="flex gap-1 bg-gray-100 rounded-xl p-0.5">
+                        {(["comandas", "menu"] as const).map(t => (
+                            <button key={t} onClick={() => { setTab(t); setCatActiva(null); }}
+                                className={`flex-1 py-1.5 text-sm font-black rounded-lg transition ${tab === t ? "bg-white text-black shadow-sm" : "text-gray-400 hover:text-gray-600"}`}>
+                                {t === "comandas" ? "Órdenes" : "Menú"}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+
+                {tab === "comandas" && (
+                    <>
+                        {/* Sub-tabs */}
+                        <div className="px-4 py-1.5 bg-white border-b border-gray-100">
+                            <div className="flex gap-1 bg-gray-100 rounded-xl p-0.5">
+                                {(["pendientes", "finalizados"] as const).map(t => (
+                                    <button key={t} onClick={() => handleSubTab(t)}
+                                        className={`flex-1 py-1.5 text-xs font-black uppercase tracking-widest rounded-lg transition ${subTab === t ? "bg-white text-black shadow-sm" : "text-gray-400 hover:text-gray-600"}`}>
+                                        {t}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* Filtro Bar / Delivery */}
+                        <div className="px-4 py-1.5 bg-white border-b border-gray-100">
+                            <div className="flex gap-1 bg-gray-100 rounded-xl p-0.5">
+                                {([
+                                    { key: "todos", label: "Todos" },
+                                    { key: "bar", label: "Bar" },
+                                    { key: "delivery", label: "Delivery" },
+                                ] as const).map(f => (
+                                    <button key={f.key} onClick={() => setFiltro(f.key)}
+                                        className={`flex-1 py-1.5 text-xs font-black uppercase tracking-widest rounded-lg transition ${filtro === f.key ? "bg-white text-black shadow-sm" : "text-gray-400 hover:text-gray-600"}`}>
+                                        {f.label}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    </>
+                )}
             </div>
 
             {/* ── ÓRDENES ── */}
             {tab === "comandas" && (
                 <>
-                    {/* Sub-tabs */}
-                    <div className="px-4 pt-2.5 pb-2.5 bg-white border-b border-gray-100">
-                        <div className="flex gap-1 bg-gray-100 rounded-xl p-1">
-                            {(["pendientes", "finalizados"] as const).map(t => (
-                                <button key={t} onClick={() => handleSubTab(t)}
-                                    className={`flex-1 py-2 text-xs font-black uppercase tracking-widest rounded-lg transition ${subTab === t ? "bg-white text-black shadow-sm" : "text-gray-400 hover:text-gray-600"}`}>
-                                    {t}
-                                </button>
-                            ))}
-                        </div>
-                    </div>
-
-                    {/* Filtro Bar / Delivery */}
-                    <div className="px-4 pt-2.5 pb-2.5 bg-white border-b border-gray-100">
-                        <div className="flex gap-1 bg-gray-100 rounded-xl p-1">
-                            {([
-                                { key: "todos", label: "Todos" },
-                                { key: "bar", label: "Bar" },
-                                { key: "delivery", label: "Delivery" },
-                            ] as const).map(f => (
-                                <button key={f.key} onClick={() => setFiltro(f.key)}
-                                    className={`flex-1 py-2 text-xs font-black uppercase tracking-widest rounded-lg transition ${filtro === f.key ? "bg-white text-black shadow-sm" : "text-gray-400 hover:text-gray-600"}`}>
-                                    {f.label}
-                                </button>
-                            ))}
-                        </div>
-                    </div>
-
                     {subTab === "pendientes" && (
                         loading ? (
                             <div className="flex items-center justify-center py-32 text-gray-400 text-sm">Cargando...</div>
