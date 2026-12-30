@@ -118,7 +118,15 @@ export async function PATCH(req: NextRequest) {
     }
 
     if (ingreso) turno.ingreso = aplicarHora(turno.ingreso, ingreso);
-    if (salida) turno.salida = aplicarHora(turno.ingreso, salida);
+    if (salida) {
+        let nuevaSalida = aplicarHora(turno.ingreso, salida);
+        // Turno nocturno que cruza medianoche (ej. 20:10 -> 06:10): la salida
+        // cae en el dia siguiente, no en el mismo dia que el ingreso.
+        if (nuevaSalida.getTime() <= turno.ingreso.getTime()) {
+            nuevaSalida = new Date(nuevaSalida.getTime() + 24 * 60 * 60 * 1000);
+        }
+        turno.salida = nuevaSalida;
+    }
     if (salida === null) turno.salida = null;
     await turno.save();
     return NextResponse.json(turno);
