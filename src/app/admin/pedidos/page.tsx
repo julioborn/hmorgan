@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Printer, CheckCircle, Truck, Clock, Banknote, CreditCard, ArrowLeftRight, X, Plus, Trash2, LockKeyhole, Wallet, AlertCircle, Loader2, UserPlus } from "lucide-react";
 import Link from "next/link";
 import Loader from "@/components/Loader";
+import { swalBase } from "@/lib/swalConfig";
 
 const BEBIDAS_CATS = ["CERVEZAS", "VINOS", "ESPUMANTES Y SIDRAS", "GASEOSAS", "JARROS", "COCKTAILS", "WHISKY", "MEDIDAS"];
 const fmt = (n: number) => "$" + new Intl.NumberFormat("es-AR", { minimumFractionDigits: 0 }).format(Math.round(n));
@@ -153,7 +154,12 @@ export default function AdminPedidosPage() {
         setUpdatingId(id);
         setConfirm(null);
         try {
-            await fetch("/api/pedidos", { method: "PUT", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, estado }) });
+            const res = await fetch("/api/pedidos", { method: "PUT", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, estado }) });
+            if (!res.ok) {
+                const data = await res.json().catch(() => ({}));
+                await swalBase.fire({ icon: "error", title: "No se pudo actualizar", text: data.message || "Error desconocido" });
+                return;
+            }
             await cargar();
         } finally { setUpdatingId(null); }
     }
@@ -162,7 +168,12 @@ export default function AdminPedidosPage() {
         setUpdatingId(p._id);
         setConfirm(null);
         try {
-            await fetch("/api/pedidos", { method: "PUT", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: p._id, estado: "preparando" }) });
+            const res = await fetch("/api/pedidos", { method: "PUT", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: p._id, estado: "preparando" }) });
+            if (!res.ok) {
+                const data = await res.json().catch(() => ({}));
+                await swalBase.fire({ icon: "error", title: "No se pudo aceptar el pedido", text: data.message || "Error desconocido" });
+                return;
+            }
             const hora    = new Date().toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" });
             const cliente = p.userId ? `${p.userId.nombre} ${p.userId.apellido}`.trim() : "-";
             const bebidas = p.items.filter(it => BEBIDAS_CATS.includes(it.menuItemId?.categoria || ""));

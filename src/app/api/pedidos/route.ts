@@ -396,7 +396,7 @@ export async function PUT(req: NextRequest) {
             return NextResponse.json({ message: "No autorizado" }, { status: 401 });
 
         const payload = jwt.verify(token, NEXTAUTH_SECRET) as any;
-        if (!["admin", "cajero", "delivery", "cocina"].includes(payload.role))
+        if (!["admin", "superadmin", "cajero", "delivery", "cocina"].includes(payload.role))
             return NextResponse.json(
                 { message: "Solo admin, cajero, delivery o cocina puede cambiar estados" },
                 { status: 403 }
