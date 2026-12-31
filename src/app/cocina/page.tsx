@@ -339,7 +339,10 @@ export default function CocinaPage() {
 
     function pasaFiltro(p: Pase) {
         if (filtro === "todos") return true;
-        const esDeliveryPase = p.tipoEntrega === "envio";
+        // "Delivery" = pedido externo (de la app del cliente, o envío a domicilio),
+        // sin importar si el cliente eligió retirar en el local o que se lo manden.
+        // "Bar" = comandas de mesa/mozo en el local.
+        const esDeliveryPase = p.tipoEntrega === "envio" || p.fuente === "cliente";
         return filtro === "delivery" ? esDeliveryPase : !esDeliveryPase;
     }
 
